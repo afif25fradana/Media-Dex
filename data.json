@@ -18,8 +18,8 @@
         "url": "https://steamcommunity.com/id/Fradana/"
       },
       {
-        "label": "Last.fm",
-        "url": "https://www.last.fm/user/oxanara"
+        "label": "ListenBrainz",
+        "url": "https://listenbrainz.org/user/Fradana/"
       }
     ],
     "heroImage": "Asset/Profile/wisadel-poster.webp",
@@ -65,9 +65,8 @@
       "label": "GitHub"
     }
   ],
-  "lastfm": {
-    "username": "oxanara",
-    "apiKey": ""
+  "listenbrainz": {
+    "username": "Fradana"
   },
   "categories": [
     {

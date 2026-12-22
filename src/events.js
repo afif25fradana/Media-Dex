@@ -73,13 +73,13 @@ export function initEvents(actions, profile = null, socials = null) {
     const heroScrollBtn = e.target.closest('.hero-scroll-down');
     if (heroScrollBtn) {
       e.preventDefault();
-      const lastfm = document.getElementById('lastfm-section');
-      if (lastfm) {
-        lastfm.scrollIntoView({
+      const listenbrainz = document.getElementById('listenbrainz-section');
+      if (listenbrainz) {
+        listenbrainz.scrollIntoView({
           behavior: prefersReducedMotion() ? 'instant' : 'smooth'
         });
-        if (window.location.hash !== '#lastfm-section') {
-          history.pushState(null, '', '#lastfm-section');
+        if (window.location.hash !== '#listenbrainz-section') {
+          history.pushState(null, '', '#listenbrainz-section');
         }
       }
       return;

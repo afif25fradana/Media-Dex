@@ -16,7 +16,7 @@ import {
 
 export const NAV_LINKS = [
   { label: 'Home', href: '#hero-section' },
-  { label: 'Last.fm', href: '#lastfm-section' },
+  { label: 'ListenBrainz', href: '#listenbrainz-section' },
   { label: 'Collection', href: '#collection-section' },
   { label: 'Recently Added', href: '#recent-overview' }
 ];
@@ -157,7 +157,7 @@ export function renderHero(profile, socials) {
     </div>
     <div class="hero-right">
       <div class="hero-illustration" id="heroIllustration"></div>
-      <a class="hero-scroll-down" href="#lastfm-section" aria-label="Scroll down to Last.fm section">
+      <a class="hero-scroll-down" href="#listenbrainz-section" aria-label="Scroll down to ListenBrainz section">
         <span class="hero-scroll-text">SCROLL DOWN</span>
         <svg class="hero-scroll-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>
       </a>
@@ -503,62 +503,63 @@ function buildDexOverview(categories, profile) {
   );
 }
 
-export function renderLastFmSection(profile, lastfmConfig) {
-  const section = document.getElementById('lastfm-section');
+export function renderListenBrainzSection(profile, listenbrainzConfig) {
+  const section = document.getElementById('listenbrainz-section');
   if (!section) return;
 
-  const username = lastfmConfig?.username || 'oxanara';
+  const username = listenbrainzConfig?.username || 'Fradana';
+  const encUser = esc(encodeURIComponent(username));
 
   section.innerHTML = `
-    <div class="lastfm-section-header">
-      <div class="lastfm-section-banner">
-        <h2 class="lastfm-section-title">LAST.FM DEX</h2>
+    <div class="lb-section-header">
+      <div class="lb-section-banner">
+        <h2 class="lb-section-title">LISTENBRAINZ DEX</h2>
       </div>
-      <span class="lastfm-section-accent">LIVE STATS // 33 1/3 RPM</span>
+      <span class="lb-section-accent">LIVE STATS // 33 1/3 RPM</span>
     </div>
 
-    <div class="lastfm-bento-grid">
-      <div class="lastfm-player-card">
-        <div class="lastfm-card-eyebrow-row">
-          <span class="lastfm-card-eyebrow">NOW PLAYING</span>
-          <span id="lastfmStatusBadge" class="lastfm-badge">STANDBY</span>
+    <div class="lb-bento-grid">
+      <div class="lb-player-card">
+        <div class="lb-card-eyebrow-row">
+          <span class="lb-card-eyebrow">NOW PLAYING</span>
+          <span id="lbStatusBadge" class="lb-badge">STANDBY</span>
         </div>
-        <div class="lastfm-stage-container">
-          <div class="lastfm-stage">
+        <div class="lb-stage-container">
+          <div class="lb-stage">
             <svg class="vinyl-svg" viewBox="0 0 320 320" shape-rendering="geometricPrecision" aria-hidden="true">
             <defs>
-              <radialGradient id="lastfmVinylFace" cx="36%" cy="30%" r="72%">
+              <radialGradient id="lbVinylFace" cx="36%" cy="30%" r="72%">
                 <stop offset="0%" stop-color="#24242A"/>
                 <stop offset="60%" stop-color="#121214"/>
                 <stop offset="100%" stop-color="#050505"/>
               </radialGradient>
-              <radialGradient id="lastfmRecordSheen" cx="35%" cy="28%" r="65%">
+              <radialGradient id="lbRecordSheen" cx="35%" cy="28%" r="65%">
                 <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.12"/>
                 <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.02"/>
                 <stop offset="100%" stop-color="#000000" stop-opacity="0.3"/>
               </radialGradient>
-              <linearGradient id="lastfmPlinthGrad" x1="0" y1="0" x2="1" y2="1">
+              <linearGradient id="lbPlinthGrad" x1="0" y1="0" x2="1" y2="1">
                 <stop offset="0%" stop-color="var(--turntable-plinth-start, #202026)"/>
                 <stop offset="100%" stop-color="var(--turntable-plinth-end, #0A0A0C)"/>
               </linearGradient>
-              <linearGradient id="lastfmMetalShine" x1="0" y1="0" x2="0" y2="1">
+              <linearGradient id="lbMetalShine" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stop-color="#E8E8E8"/>
                 <stop offset="50%" stop-color="#999999"/>
                 <stop offset="100%" stop-color="#555555"/>
               </linearGradient>
-              <clipPath id="lastfmLabelClip">
+              <clipPath id="lbLabelClip">
                 <circle cx="150" cy="160" r="46"/>
               </clipPath>
-              <clipPath id="lastfmPlinthClip">
+              <clipPath id="lbPlinthClip">
                 <rect x="8" y="8" width="304" height="304" rx="8"/>
               </clipPath>
             </defs>
 
             <rect x="12" y="16" width="300" height="300" rx="8" fill="var(--turntable-plinth-shadow, rgba(0, 0, 0, 0.8))"/>
-            <rect x="8" y="8" width="304" height="304" rx="8" fill="url(#lastfmPlinthGrad)"/>
+            <rect x="8" y="8" width="304" height="304" rx="8" fill="url(#lbPlinthGrad)"/>
             <rect x="10" y="10" width="300" height="300" rx="6" fill="none" stroke="var(--turntable-plinth-stroke)" stroke-width="1"/>
 
-            <g clip-path="url(#lastfmPlinthClip)">
+            <g clip-path="url(#lbPlinthClip)">
               <polygon points="8,8 70,8 8,70" fill="var(--turntable-accent)"/>
               <polygon points="76,8 90,8 8,90 8,76" fill="var(--turntable-plinth-stripe-secondary, rgba(0, 0, 0, 0.6))"/>
               <line x1="8" y1="18" x2="294" y2="18" stroke="var(--turntable-accent)" stroke-width="1.5" stroke-dasharray="12 6" opacity="0.4"/>
@@ -571,9 +572,9 @@ export function renderLastFmSection(profile, lastfmConfig) {
             <circle cx="150" cy="160" r="118" fill="none" stroke="#000000" stroke-width="2" opacity="0.4"/>
             <circle cx="150" cy="160" r="70" fill="none" stroke="var(--turntable-accent-strobe)" stroke-width="1" stroke-dasharray="4 4"/>
 
-            <g id="lastfmRecordGroup" class="vinyl-disc">
-              <circle cx="150" cy="160" r="115" fill="url(#lastfmVinylFace)"/>
-              <circle cx="150" cy="160" r="115" fill="url(#lastfmRecordSheen)"/>
+            <g id="lbRecordGroup" class="vinyl-disc">
+              <circle cx="150" cy="160" r="115" fill="url(#lbVinylFace)"/>
+              <circle cx="150" cy="160" r="115" fill="url(#lbRecordSheen)"/>
 
               <circle cx="150" cy="160" r="110" fill="none" stroke="#000000" stroke-width="0.8" opacity="0.6"/>
               <circle cx="150" cy="160" r="105" fill="none" stroke="#2A2A30" stroke-width="0.6" opacity="0.4"/>
@@ -594,14 +595,14 @@ export function renderLastFmSection(profile, lastfmConfig) {
               <text x="150" y="148" text-anchor="middle" font-family="'Anton', Impact, sans-serif" font-size="11" fill="var(--turntable-label-text, var(--turntable-accent-text))" letter-spacing="1">MEDIA-DEX</text>
               <text x="150" y="172" text-anchor="middle" font-family="'JetBrains Mono', Consolas, monospace" font-size="11" fill="#FFFFFF" opacity="0.6">HI-FI STEREO</text>
 
-              <image id="lastfmVinylArt" x="104" y="114" width="92" height="92" clip-path="url(#lastfmLabelClip)" preserveAspectRatio="xMidYMid slice" href=""/>
+              <image id="lbVinylArt" x="104" y="114" width="92" height="92" clip-path="url(#lbLabelClip)" preserveAspectRatio="xMidYMid slice" href=""/>
 
               <circle cx="150" cy="160" r="46" fill="none" stroke="#000000" stroke-width="2" opacity="0.6"/>
               <circle cx="150" cy="160" r="6" fill="#0C0C0C" stroke="var(--turntable-accent)" stroke-width="1"/>
-              <circle cx="150" cy="160" r="2.5" fill="url(#lastfmMetalShine)"/>
+              <circle cx="150" cy="160" r="2.5" fill="url(#lbMetalShine)"/>
             </g>
 
-            <g id="lastfmTonearmGroup">
+            <g id="lbTonearmGroup">
               <!-- Arm Rest Post (Right Gutter) -->
               <rect x="277" y="176" width="8" height="18" rx="2" fill="#141418" stroke="#000000" stroke-width="1.5"/>
               <rect x="275" y="180" width="12" height="3" rx="1" fill="var(--turntable-accent)"/>
@@ -612,7 +613,7 @@ export function renderLastFmSection(profile, lastfmConfig) {
               <circle cx="276" cy="48" r="11" fill="none" stroke="var(--turntable-accent)" stroke-width="1.5"/>
 
               <!-- Rotating Tonearm Assembly -->
-              <g id="lastfmTonearm" class="vinyl-tonearm" filter="drop-shadow(3px 8px 4px rgba(0,0,0,0.85))">
+              <g id="lbTonearm" class="vinyl-tonearm" filter="drop-shadow(3px 8px 4px rgba(0,0,0,0.85))">
                 <line x1="276" y1="48" x2="276" y2="190" stroke="#EAEAEA" stroke-width="4.5" stroke-linecap="round"/>
                 <line x1="274.8" y1="50" x2="274.8" y2="186" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" opacity="0.9"/>
                 <rect x="268" y="184" width="16" height="20" rx="3" fill="var(--turntable-accent)" stroke="#000000" stroke-width="1.5"/>
@@ -627,70 +628,70 @@ export function renderLastFmSection(profile, lastfmConfig) {
               <circle cx="276" cy="48" r="1.5" fill="#FFFFFF"/>
             </g>
 
-            <circle id="lastfmPowerLed" cx="290" cy="292" r="3.5" fill="var(--turntable-led)" stroke="#000000" stroke-width="1"/>
+            <circle id="lbPowerLed" cx="290" cy="292" r="3.5" fill="var(--turntable-led)" stroke="#000000" stroke-width="1"/>
             <text x="24" y="296" font-size="11" font-family="'JetBrains Mono', Consolas, monospace" font-weight="700" fill="var(--turntable-plinth-text, var(--turntable-accent-text))" letter-spacing="1">33 1/3 RPM // STEREO AUDIO</text>
             </svg>
-            <button type="button" class="lastfm-stage-trigger" aria-label="Open current track on Last.fm" title="Click to open track on Last.fm"></button>
+            <button type="button" class="lb-stage-trigger" aria-label="Open current track on ListenBrainz" title="Click to open track on ListenBrainz"></button>
           </div>
         </div>
-        <div class="lastfm-track-info-block">
-          <h3 id="lastfmTrackTitle" class="lastfm-track-title">LOADING TRACK...</h3>
-          <div id="lastfmTrackMeta" class="lastfm-track-meta">
-            <div class="lastfm-meta-row"><span class="lastfm-meta-label">ARTIST //</span> <span id="lastfmTrackArtist" class="lastfm-meta-val">STANDBY</span></div>
-            <div class="lastfm-meta-row"><span class="lastfm-meta-label">ALBUM //</span> <span id="lastfmTrackAlbum" class="lastfm-meta-val">STANDBY</span></div>
-            <div class="lastfm-meta-row"><span id="lastfmTimeLabel" class="lastfm-meta-label">STATUS //</span> <span id="lastfmTrackTime" class="lastfm-meta-val">STANDBY</span></div>
+        <div class="lb-track-info-block">
+          <h3 id="lbTrackTitle" class="lb-track-title">LOADING TRACK...</h3>
+          <div id="lbTrackMeta" class="lb-track-meta">
+            <div class="lb-meta-row"><span class="lb-meta-label">ARTIST //</span> <span id="lbTrackArtist" class="lb-meta-val">STANDBY</span></div>
+            <div class="lb-meta-row"><span class="lb-meta-label">ALBUM //</span> <span id="lbTrackAlbum" class="lb-meta-val">STANDBY</span></div>
+            <div class="lb-meta-row"><span id="lbTimeLabel" class="lb-meta-label">STATUS //</span> <span id="lbTrackTime" class="lb-meta-val">STANDBY</span></div>
           </div>
-          <div class="lastfm-monitor-footer">
-            <div class="lastfm-eq" aria-hidden="true">
+          <div class="lb-monitor-footer">
+            <div class="lb-eq" aria-hidden="true">
               <span></span><span></span><span></span><span></span>
             </div>
-            <div class="lastfm-actions">
-              <a id="lastfmTrackLink" href="#" target="_blank" rel="noopener noreferrer" class="lastfm-btn lastfm-btn-secondary">TRACK ↗</a>
-              <a id="lastfmProfileLink" href="https://www.last.fm/user/${esc(encodeURIComponent(username))}" target="_blank" rel="noopener noreferrer" class="btn-primary lastfm-btn">PROFILE ↗</a>
+            <div class="lb-actions">
+              <a id="lbTrackLink" href="#" target="_blank" rel="noopener noreferrer" class="lb-btn lb-btn-secondary">TRACK ↗</a>
+              <a id="lbProfileLink" href="https://listenbrainz.org/user/${encUser}/" target="_blank" rel="noopener noreferrer" class="btn-primary lb-btn">PROFILE ↗</a>
             </div>
           </div>
         </div>
       </div>
 
-      <div class="lastfm-dossier-card">
-        <div class="lastfm-card-eyebrow-row">
-          <span class="lastfm-card-eyebrow">LISTENING LOG</span>
-          <span id="lastfmMonthlyScrobbles" class="lastfm-scrobbles-chip">LIFETIME // 0 SCROBBLES</span>
+      <div class="lb-dossier-card">
+        <div class="lb-card-eyebrow-row">
+          <span class="lb-card-eyebrow">LISTENING LOG</span>
+          <span id="lbLifetimeListens" class="lb-listens-chip">LIFETIME // 0 LISTENS</span>
         </div>
-        <div class="lastfm-dossier-header">
-          <h3 class="lastfm-dossier-heading">30-DAY STATS</h3>
-          <span class="lastfm-dossier-subtitle">TOP ROTATION</span>
+        <div class="lb-dossier-header">
+          <h3 class="lb-dossier-heading">30-DAY STATS</h3>
+          <span class="lb-dossier-subtitle">TOP ROTATION</span>
         </div>
-        <div class="lastfm-stats-trio">
-          <div class="lastfm-stat-box">
-            <span class="lastfm-stat-val" id="lastfmTotalScrobblesVal">--</span>
-            <span class="lastfm-stat-label">30D SCROBBLES</span>
+        <div class="lb-stats-trio">
+          <div class="lb-stat-box">
+            <span class="lb-stat-val" id="lbMonthlyListensVal">--</span>
+            <span class="lb-stat-label">30D LISTENS</span>
           </div>
-          <div class="lastfm-stat-box">
-            <span class="lastfm-stat-val" id="lastfmMonthlyArtistsVal">--</span>
-            <span class="lastfm-stat-label">UNIQUE ARTISTS</span>
+          <div class="lb-stat-box">
+            <span class="lb-stat-val" id="lbMonthlyArtistsVal">--</span>
+            <span class="lb-stat-label">UNIQUE ARTISTS</span>
           </div>
-          <div class="lastfm-stat-box">
-            <span class="lastfm-stat-val" id="lastfmMonthlyTracksVal">--</span>
-            <span class="lastfm-stat-label">UNIQUE TRACKS</span>
+          <div class="lb-stat-box">
+            <span class="lb-stat-val" id="lbMonthlyTracksVal">--</span>
+            <span class="lb-stat-label">UNIQUE TRACKS</span>
           </div>
         </div>
-        <div class="lastfm-rotation-columns">
-          <div class="lastfm-rotation-col">
-            <div class="lastfm-col-title">TOP ARTISTS</div>
-            <div id="lastfmTopArtistsList" class="lastfm-rank-list">
-              <div class="lastfm-rank-item skeleton">LOADING ARCHIVE...</div>
+        <div class="lb-rotation-columns">
+          <div class="lb-rotation-col">
+            <div class="lb-col-title">TOP ARTISTS</div>
+            <div id="lbTopArtistsList" class="lb-rank-list">
+              <div class="lb-rank-item skeleton">LOADING ARCHIVE...</div>
             </div>
           </div>
-          <div class="lastfm-rotation-col">
-            <div class="lastfm-col-title">TOP TRACKS</div>
-            <div id="lastfmTopTracksList" class="lastfm-rank-list">
-              <div class="lastfm-rank-item skeleton">LOADING ARCHIVE...</div>
+          <div class="lb-rotation-col">
+            <div class="lb-col-title">TOP TRACKS</div>
+            <div id="lbTopTracksList" class="lb-rank-list">
+              <div class="lb-rank-item skeleton">LOADING ARCHIVE...</div>
             </div>
           </div>
         </div>
-        <div class="lastfm-dossier-footer">
-          <a href="https://www.last.fm/user/${esc(encodeURIComponent(username))}/library" target="_blank" rel="noopener noreferrer" class="lastfm-dossier-link">OPEN FULL ARCHIVE ↗</a>
+        <div class="lb-dossier-footer">
+          <a href="https://listenbrainz.org/user/${encUser}/stats/" target="_blank" rel="noopener noreferrer" class="lb-dossier-link">OPEN FULL ARCHIVE ↗</a>
         </div>
       </div>
     </div>

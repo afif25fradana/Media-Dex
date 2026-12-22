@@ -6,11 +6,11 @@ import {
   renderHero, 
   renderCollection, 
   renderRecentlyAdded, 
-  renderLastFmSection,
+  renderListenBrainzSection,
   renderFooter 
 } from './ui.js';
 import { getInitialOperator, setOperator } from './operator.js';
-import { initLastFm } from './lastfm.js';
+import { initListenBrainz } from './listenbrainz.js';
 import { dismissLoading, triggerPageEntrance, setupScrollReveals } from './animations.js';
 import { initHalftoneBackground } from './halftoneBg.js';
 
@@ -28,7 +28,7 @@ const init = async () => {
     renderNavbar(data.profile);
     renderMobileMenu(data.categories, data.profile);
     renderHero(data.profile, data.socials);
-    renderLastFmSection(data.profile, data.lastfm);
+    renderListenBrainzSection(data.profile, data.listenbrainz);
     renderCollection(data.categories);
     renderRecentlyAdded(data.categories, data.profile);
     renderFooter(data.profile);
@@ -114,7 +114,7 @@ const init = async () => {
     dismissLoading(() => {
       triggerPageEntrance();
       setupScrollReveals();
-      initLastFm(data.lastfm);
+      initListenBrainz(data.listenbrainz);
     });
 
   } catch (error) {

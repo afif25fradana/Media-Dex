@@ -61,7 +61,12 @@ test('data.json schema and asset existence on disk', () => {
 
   assert.ok(data.profile && typeof data.profile.name === 'string');
   assert.ok(Array.isArray(data.categories) && data.categories.length === 4);
-  assert.ok(data.lastfm && typeof data.lastfm.apiKey === 'string');
+  assert.ok(data.listenbrainz && data.listenbrainz.username === 'Fradana', 'data.json must configure listenbrainz.username as Fradana');
+  assert.equal(data.lastfm, undefined, 'data.json must not retain legacy lastfm config');
+  assert.ok(
+    (data.profile.links || []).some(l => l.label === 'ListenBrainz' && l.url === 'https://listenbrainz.org/user/Fradana/'),
+    'data.json profile.links must include ListenBrainz profile link'
+  );
 
   // Verify every referenced image exists on disk and schema fields are valid
   if (data.profile.heroImage) {
@@ -205,10 +210,13 @@ test('NAV_LINKS contains exactly 4 navigation items and prunes About / #dex-over
   const hrefs = NAV_LINKS.map(l => l.href);
 
   assert.ok(labels.includes('Home'), 'NAV_LINKS must include Home');
-  assert.ok(labels.includes('Last.fm'), 'NAV_LINKS must include Last.fm');
+  assert.ok(labels.includes('ListenBrainz'), 'NAV_LINKS must include ListenBrainz');
+  assert.ok(hrefs.includes('#listenbrainz-section'), 'NAV_LINKS must include #listenbrainz-section');
   assert.ok(labels.includes('Collection'), 'NAV_LINKS must include Collection');
   assert.ok(labels.includes('Recently Added'), 'NAV_LINKS must include Recently Added');
 
+  assert.ok(!labels.includes('Last.fm'), 'NAV_LINKS must not contain Last.fm');
+  assert.ok(!hrefs.includes('#lastfm-section'), 'NAV_LINKS must not contain #lastfm-section');
   assert.ok(!labels.includes('About'), 'NAV_LINKS must not contain About');
   assert.ok(!hrefs.includes('#dex-overview'), 'NAV_LINKS must not contain #dex-overview');
 });
@@ -294,6 +302,195 @@ test('data.json profile contains required bio, currently, location, and avatar f
 
   assert.equal(typeof profile.location, 'string', 'profile.location must be a string');
   assert.ok(profile.location.trim().length > 0, 'profile.location must not be empty');
+});
+
+test('listenbrainz buildCoverArtUrl validates MBID/caa_id and rejects malformed or XSS inputs', async () => {
+  const { buildCoverArtUrl } = await import('../src/listenbrainz.js');
+  const validMbid = '123e4567-e89b-12d3-a456-426614174000';
+
+  assert.equal(
+    buildCoverArtUrl({ caa_release_mbid: validMbid, caa_id: 987654321 }),
+    `https://archive.org/download/mbid-${validMbid}/mbid-${validMbid}-987654321_thumb250.jpg`
+  );
+  assert.equal(
+    buildCoverArtUrl({ caa_release_mbid: validMbid, caa_id: '12345' }),
+    `https://archive.org/download/mbid-${validMbid}/mbid-${validMbid}-12345_thumb250.jpg`
+  );
+  assert.equal(
+    buildCoverArtUrl({ caa_release_mbid: validMbid }),
+    `https://coverartarchive.org/release/${validMbid}/front-250`
+  );
+  assert.equal(
+    buildCoverArtUrl({ caa_release_mbid: validMbid, caa_id: '123" onerror="alert(1)' }),
+    `https://coverartarchive.org/release/${validMbid}/front-250`
+  );
+  assert.equal(buildCoverArtUrl({ caa_release_mbid: 'not-a-uuid', caa_id: 123 }), '');
+  assert.equal(buildCoverArtUrl({ caa_release_mbid: 'javascript:alert(1)', caa_id: 123 }), '');
+  assert.equal(buildCoverArtUrl({ caa_release_mbid: '../etc/passwd', caa_id: 123 }), '');
+  assert.equal(buildCoverArtUrl(null), '');
+  assert.equal(buildCoverArtUrl({}), '');
+});
+
+test('listenbrainz parseListenTrack parses playing-now and recent listen payloads', async () => {
+  const { parseListenTrack } = await import('../src/listenbrainz.js');
+  const recMbid = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
+  const relMbid = '11111111-2222-3333-4444-555555555555';
+
+  const nowPlaying = parseListenTrack({
+    playing_now: true,
+    track_metadata: {
+      track_name: 'Radiant',
+      artist_name: 'Monster Siren Records',
+      release_name: 'Near Light OST',
+      mbid_mapping: {
+        recording_mbid: recMbid,
+        caa_release_mbid: relMbid,
+        caa_id: 424242
+      }
+    }
+  }, true, 'Fradana');
+
+  assert.deepEqual(nowPlaying, {
+    title: 'Radiant',
+    artist: 'Monster Siren Records',
+    album: 'Near Light OST',
+    url: `https://musicbrainz.org/recording/${recMbid}`,
+    timestamp: null,
+    isPlaying: true,
+    coverUrl: `https://archive.org/download/mbid-${relMbid}/mbid-${relMbid}-424242_thumb250.jpg`
+  });
+
+  const recent = parseListenTrack({
+    listened_at: 1700000000,
+    track_metadata: {
+      track_name: 'Operation Blade',
+      artist_name: 'Obadiah Brown-Baldwin',
+      release_name: '',
+      mbid_mapping: {
+        recording_mbid: 'invalid-mbid'
+      }
+    }
+  }, false, 'Fradana');
+
+  assert.deepEqual(recent, {
+    title: 'Operation Blade',
+    artist: 'Obadiah Brown-Baldwin',
+    album: '',
+    url: 'https://listenbrainz.org/user/Fradana/',
+    timestamp: 1700000000,
+    isPlaying: false,
+    coverUrl: ''
+  });
+});
+
+test('listenbrainz sumLast30DaysActivity slices dual-month buckets to trailing 30 days', async () => {
+  const { sumLast30DaysActivity } = await import('../src/listenbrainz.js');
+  const nowSec = 1750000000;
+  const day = 86400;
+  const buckets = [];
+  // 51 daily buckets: 21 older than 30 days (count 10 each), 30 within 30 days (count 3 each)
+  for (let i = 50; i >= 0; i--) {
+    buckets.push({
+      from_ts: nowSec - i * day,
+      to_ts: nowSec - (i - 1) * day,
+      listen_count: i > 30 ? 10 : 3
+    });
+  }
+  // Exact boundary i === 30 (from_ts === nowSec - 30 * 86400) is included -> 31 buckets * 3 = 93
+  assert.equal(sumLast30DaysActivity(buckets, nowSec), 93);
+  assert.equal(sumLast30DaysActivity([], nowSec), null);
+  assert.equal(sumLast30DaysActivity(null, nowSec), null);
+});
+
+test('listenbrainz createStandbyGuard enforces 2-consecutive-failure threshold and recovery', async () => {
+  const { createStandbyGuard } = await import('../src/listenbrainz.js');
+  const guard = createStandbyGuard(2);
+
+  assert.equal(guard.getCount(), 0);
+  // First failure when no valid track exists enters standby immediately
+  assert.equal(guard.recordFailure(false), true);
+  assert.equal(guard.getCount(), 1);
+
+  guard.recordSuccess();
+  assert.equal(guard.getCount(), 0);
+
+  // When a valid track is shown, single transient failure keeps display intact
+  assert.equal(guard.recordFailure(true), false);
+  assert.equal(guard.getCount(), 1);
+  // Second consecutive failure trips standby
+  assert.equal(guard.recordFailure(true), true);
+  assert.equal(guard.getCount(), 2);
+
+  guard.recordSuccess();
+  assert.equal(guard.getCount(), 0);
+});
+
+test('listenbrainz safeFetchJson handles 204, 429 rate limits, 200 text/html gateway errors, and valid JSON', async () => {
+  const { safeFetchJson } = await import('../src/listenbrainz.js');
+  const origFetch = globalThis.fetch;
+
+  try {
+    globalThis.fetch = async () => new Response(null, {
+      status: 204,
+      headers: { 'X-RateLimit-Reset-In': '5' }
+    });
+    const r204 = await safeFetchJson('https://api.listenbrainz.org/1/stats/user/Fradana/artists');
+    assert.equal(r204.ok, true);
+    assert.equal(r204.status, 204);
+    assert.equal(r204.data, null);
+
+    globalThis.fetch = async () => new Response('Rate limited', {
+      status: 429,
+      headers: { 'Content-Type': 'text/plain', 'X-RateLimit-Reset-In': '42' }
+    });
+    const r429 = await safeFetchJson('https://api.listenbrainz.org/1/user/Fradana/playing-now');
+    assert.equal(r429.ok, false);
+    assert.equal(r429.status, 429);
+    assert.equal(r429.data, null);
+    assert.equal(r429.rateLimitResetIn, 42);
+
+    globalThis.fetch = async () => new Response('Rate limited', {
+      status: 429,
+      headers: { 'Content-Type': 'text/plain', 'X-RateLimit-Reset-In': '   ' }
+    });
+    const r429Blank = await safeFetchJson('https://api.listenbrainz.org/1/user/Fradana/playing-now');
+    assert.equal(r429Blank.rateLimitResetIn, null);
+
+    globalThis.fetch = async () => new Response('<html><body>Gateway Error</body></html>', {
+      status: 200,
+      headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-MB-Gateway': 'rex' }
+    });
+    const rHtml = await safeFetchJson('https://api.listenbrainz.org/1/user/Fradana/listens');
+    assert.equal(rHtml.ok, false);
+    assert.equal(rHtml.status, 200);
+    assert.equal(rHtml.data, null);
+
+    globalThis.fetch = async () => new Response('{not valid json', {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' }
+    });
+    const rBadJson = await safeFetchJson('https://api.listenbrainz.org/1/user/Fradana/listens');
+    assert.equal(rBadJson.ok, false);
+    assert.equal(rBadJson.status, 200);
+    assert.equal(rBadJson.data, null);
+
+    globalThis.fetch = async () => { throw new TypeError('network down'); };
+    const rNetErr = await safeFetchJson('https://api.listenbrainz.org/1/user/Fradana/listens');
+    assert.equal(rNetErr.ok, false);
+    assert.equal(rNetErr.status, 0);
+    assert.equal(rNetErr.data, null);
+
+    globalThis.fetch = async () => new Response(JSON.stringify({ payload: { count: 123 } }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json; charset=utf-8' }
+    });
+    const rOk = await safeFetchJson('https://api.listenbrainz.org/1/user/Fradana/listen-count');
+    assert.equal(rOk.ok, true);
+    assert.equal(rOk.status, 200);
+    assert.deepEqual(rOk.data, { payload: { count: 123 } });
+  } finally {
+    globalThis.fetch = origFetch;
+  }
 });
 
 
